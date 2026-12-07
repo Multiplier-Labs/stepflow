@@ -19,7 +19,14 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        run: npm ci
+        # tar is overridden to >=8 (package.json) to clear node-tar advisories,
+        # but tar 8 dropped streaming tar.extract(), which node-gyp 13 uses to
+        # unpack downloaded Node headers ("extract needs input or file").
+        # Point node-gyp at the headers bundled with the setup-node install so
+        # native builds (better-sqlite3, re2 fallback) skip that download.
+        run: |
+          export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
+          npm ci
 
       - name: Audit dependencies
         # Audit M3: a vulnerable dependency introduced between the last CI
